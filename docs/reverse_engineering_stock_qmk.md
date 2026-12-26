@@ -230,3 +230,39 @@ Search `/tmp/stock_ann.asm` for **every** `strh ..., [..., #0x18]` (`BSRR.H.set`
    ```
    *(Note: on macOS, a trailing `Cannot set alternate interface: LIBUSB_ERROR_OTHER` during a post-flash `:leave` call is harmless if `Flash complete` already appeared and the board re-enumerates.)*
 3. Verify live USB enumeration (`ioreg -r -n "<Product>" -l -w 0`), test typing, indicator LEDs, RGB strip, and VIA sideloading (`usevia.app` -> Settings -> Show Design tab -> Design -> Load Draft Definition).
+
+---
+
+## Phase 7: Git & Branching Workflow (Per-Keyboard Branches)
+
+Keep `master` strictly synced with upstream `qmk/qmk_firmware:master` and isolate every keyboard on its own dedicated branch so targeted upstream PRs stay clean and easy to rebase:
+
+1. **Remotes:**
+   * `upstream` -> `https://github.com/qmk/qmk_firmware.git`
+   * `origin` -> `git@github.com:daaaaaaave/qmk_firmware.git`
+2. **Sync `master` before starting a new board:**
+   ```sh
+   git fetch upstream
+   git checkout master
+   git merge --ff-only upstream/master
+   git push origin master
+   ```
+3. **Create one branch per keyboard** (named after the board, e.g. `neo80cu`):
+   ```sh
+   git checkout -b <board> master
+   ```
+4. **Stage and commit:**
+   * Upstream QMK's `.gitignore` ignores `/keyboards/**/keymaps/via/*`. To track your VIA keymap on your personal fork branch, force-add it explicitly:
+     ```sh
+     git add keyboards/<vendor>/<board>
+     git add -f keyboards/<vendor>/<board>/keymaps/via/keymap.c keyboards/<vendor>/<board>/keymaps/via/rules.mk
+     git commit -m "Add <Vendor> <Board> QMK + VIA support"
+     git push -u origin <board>
+     ```
+   * *(If opening an upstream PR to `qmk/qmk_firmware`, omit `keymaps/via/` and vendor VIA JSONs on the PR branch so `qmk lint` passes upstream rules.)*
+5. **Rebase a board branch onto newer upstream `master`:**
+   ```sh
+   git checkout <board>
+   git rebase master
+   git push --force-with-lease origin <board>
+   ```
